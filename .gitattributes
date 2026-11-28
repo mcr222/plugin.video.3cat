@@ -1,0 +1,3 @@
+# Not part of the add-on: left out of git archive (release zips, Kodi repo)
+.gitignore export-ignore
+.gitattributes export-ignore
