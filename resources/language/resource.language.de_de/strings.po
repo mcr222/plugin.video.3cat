@@ -143,3 +143,35 @@ msgstr "Gesamtkatalog"
 msgctxt "#30032"
 msgid "Categories"
 msgstr "Kategorien"
+
+msgctxt "#30033"
+msgid "Playback"
+msgstr "Wiedergabe"
+
+msgctxt "#30034"
+msgid "Preferred video format"
+msgstr "Bevorzugtes Videoformat"
+
+msgctxt "#30035"
+msgid "Adaptive (DASH, best quality)"
+msgstr "Adaptiv (DASH, beste Qualität)"
+
+msgctxt "#30036"
+msgid "MP4 (fixed 720p, more compatible)"
+msgstr "MP4 (feste 720p, kompatibler)"
+
+msgctxt "#30037"
+msgid "Load subtitles for on-demand videos"
+msgstr "Untertitel für Videos auf Abruf laden"
+
+msgctxt "#30038"
+msgid "Could not load content from 3Cat"
+msgstr "Inhalte von 3Cat konnten nicht geladen werden"
+
+msgctxt "#30039"
+msgid "This video is not available"
+msgstr "Dieses Video ist nicht verfügbar"
+
+msgctxt "#30040"
+msgid "No results"
+msgstr "Keine Ergebnisse"

@@ -34,7 +34,10 @@ class TV3Strings:
             'pellicules': 30029,
             'novetats': 30030,
             'cataleg_complet': 30031,
-            'categories': 30032
+            'categories': 30032,
+            'error': 30038,
+            'no_disponible': 30039,
+            'sense_resultats': 30040
         }
 
     def get(self, string):

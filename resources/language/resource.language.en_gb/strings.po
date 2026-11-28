@@ -143,3 +143,35 @@ msgstr "Full catalogue"
 msgctxt "#30032"
 msgid "Categories"
 msgstr "Categories"
+
+msgctxt "#30033"
+msgid "Playback"
+msgstr "Playback"
+
+msgctxt "#30034"
+msgid "Preferred video format"
+msgstr "Preferred video format"
+
+msgctxt "#30035"
+msgid "Adaptive (DASH, best quality)"
+msgstr "Adaptive (DASH, best quality)"
+
+msgctxt "#30036"
+msgid "MP4 (fixed 720p, more compatible)"
+msgstr "MP4 (fixed 720p, more compatible)"
+
+msgctxt "#30037"
+msgid "Load subtitles for on-demand videos"
+msgstr "Load subtitles for on-demand videos"
+
+msgctxt "#30038"
+msgid "Could not load content from 3Cat"
+msgstr "Could not load content from 3Cat"
+
+msgctxt "#30039"
+msgid "This video is not available"
+msgstr "This video is not available"
+
+msgctxt "#30040"
+msgid "No results"
+msgstr "No results"

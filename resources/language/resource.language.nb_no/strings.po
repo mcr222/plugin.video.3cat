@@ -143,3 +143,35 @@ msgstr "Hele katalogen"
 msgctxt "#30032"
 msgid "Categories"
 msgstr "Kategorier"
+
+msgctxt "#30033"
+msgid "Playback"
+msgstr "Avspilling"
+
+msgctxt "#30034"
+msgid "Preferred video format"
+msgstr "Foretrukket videoformat"
+
+msgctxt "#30035"
+msgid "Adaptive (DASH, best quality)"
+msgstr "Adaptiv (DASH, beste kvalitet)"
+
+msgctxt "#30036"
+msgid "MP4 (fixed 720p, more compatible)"
+msgstr "MP4 (fast 720p, mer kompatibel)"
+
+msgctxt "#30037"
+msgid "Load subtitles for on-demand videos"
+msgstr "Last inn undertekster for videoer på forespørsel"
+
+msgctxt "#30038"
+msgid "Could not load content from 3Cat"
+msgstr "Kunne ikke laste inn innhold fra 3Cat"
+
+msgctxt "#30039"
+msgid "This video is not available"
+msgstr "Denne videoen er ikke tilgjengelig"
+
+msgctxt "#30040"
+msgid "No results"
+msgstr "Ingen resultater"
