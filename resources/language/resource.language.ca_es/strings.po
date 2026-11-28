@@ -143,3 +143,35 @@ msgstr "Catàleg complet"
 msgctxt "#30032"
 msgid "Categories"
 msgstr "Categories"
+
+msgctxt "#30033"
+msgid "Playback"
+msgstr "Reproducció"
+
+msgctxt "#30034"
+msgid "Preferred video format"
+msgstr "Format de vídeo preferit"
+
+msgctxt "#30035"
+msgid "Adaptive (DASH, best quality)"
+msgstr "Adaptatiu (DASH, millor qualitat)"
+
+msgctxt "#30036"
+msgid "MP4 (fixed 720p, more compatible)"
+msgstr "MP4 (720p fix, més compatible)"
+
+msgctxt "#30037"
+msgid "Load subtitles for on-demand videos"
+msgstr "Carregar subtítols als vídeos a la carta"
+
+msgctxt "#30038"
+msgid "Could not load content from 3Cat"
+msgstr "No s'ha pogut carregar el contingut de 3Cat"
+
+msgctxt "#30039"
+msgid "This video is not available"
+msgstr "Aquest vídeo no està disponible"
+
+msgctxt "#30040"
+msgid "No results"
+msgstr "No hi ha resultats"

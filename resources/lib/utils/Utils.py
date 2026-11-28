@@ -1,65 +1,101 @@
-import urllib.request, urllib.parse, urllib.error
+import http.client
 import json
-import xbmcgui
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+
 import xbmc
+import xbmcgui
+
+USER_AGENT = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+              '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+TIMEOUT = 15
+RETRIES = 2
 
 
 def buildUrl(query, base_url):
     return base_url + '?' + urllib.parse.urlencode(query)
 
-def find_key_by_value(json_data, target_key):
-    for key, value in json_data.items():
-        if key == target_key:
-            return key, value
-    return None, None
+
+def fetch(url, timeout=TIMEOUT, retries=RETRIES):
+    """Download url and return the body as bytes.
+
+    Timeouts, dropped connections and 5xx responses are retried, because the 3cat
+    servers fail intermittently. 4xx responses are raised at once. When every attempt
+    fails the last error is raised.
+    """
+    attempt = 0
+    while True:
+        try:
+            request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or attempt >= retries:
+                raise
+            error = e
+        except (OSError, http.client.HTTPException) as e:
+            if attempt >= retries:
+                raise
+            error = e
+
+        attempt += 1
+        xbmc.log("plugin.video.3cat - retry " + str(attempt) + " for " + url + " after: " + str(error),
+                 xbmc.LOGWARNING)
+        if xbmc.Monitor().waitForAbort(attempt):
+            raise error
+
 
 def getHtml(url):
     try:
-
-        req = urllib.request.Request(url)
-        response = urllib.request.urlopen(req)
-        link = response.read()
-        response.close()
-
-
-        return link
-
-    except urllib.error.URLError as e:
-        xbmc.log("getHtml error - " + str(e))
-        xbmc.log("getHtml url - " + url)
-
+        return fetch(url)
+    except Exception as e:
+        xbmc.log("plugin.video.3cat - getHtml error for " + url + ": " + str(e), xbmc.LOGWARNING)
         return None
 
 
-def toSeconds(durada):
-    if durada:
+def getJson(url, **kwargs):
+    return json.loads(fetch(url, **kwargs))
 
-        if len(durada) == 8:
-            # durada hh:mm:ss
 
-            h = durada[0:2]
-            m = durada[3:5]
-            s = durada[6:]
+def parseDurada(durada):
+    """Return the duration in seconds of '00:32:28:20' (hh:mm:ss:frames), '00:32:28' or 'PT00H32M13S'."""
+    if not durada:
+        return 0
+    if isinstance(durada, (int, float)):
+        return int(durada)
 
-            r = (int(h) * 3600) + (int(m) * 60) + int(s)
+    durada = str(durada).strip()
+    iso = re.match(r'^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$', durada)
+    if iso:
+        h, m, s = (int(x or 0) for x in iso.groups())
+        return h * 3600 + m * 60 + s
 
-            return r
+    parts = durada.split(':')
+    if len(parts) < 2 or not all(p.isdigit() for p in parts):
+        return 0
+    numbers = [int(p) for p in parts[:3]]
+    if len(numbers) == 2:
+        return numbers[0] * 60 + numbers[1]
+    return numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
 
-        elif len(durada) == 11:
-            # PT00H32M13S
 
-            h = durada[2:4]
-            m = durada[5:7]
-            s = durada[8:10]
+def parseDate(date):
+    """Convert 3cat's 'dd/mm/yyyy hh:mm:ss' to the 'yyyy-mm-dd' Kodi expects."""
+    match = re.match(r'^(\d{2})/(\d{2})/(\d{4})', str(date or ''))
+    if not match:
+        return ''
+    return match.group(3) + '-' + match.group(2) + '-' + match.group(1)
 
-            r = (int(h) * 3600) + (int(m) * 60) + int(s)
 
-            return r
+def cleanText(text):
+    if not text:
+        return ''
+    text = re.sub(r'<br\s*/?>', '\n', str(text), flags=re.I)
+    text = re.sub(r'<[^>]+>', '', text)
+    return text.replace('\r\n', '\n').strip()
 
-        else:
 
-            return None
-
-    else:
-
-        return None
+def notify(message, icon=xbmcgui.NOTIFICATION_ERROR):
+    xbmcgui.Dialog().notification('3Cat', message, icon)
