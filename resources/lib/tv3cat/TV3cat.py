@@ -54,12 +54,35 @@ class TV3cat:
 
         return []
 
+    def findFinalProps(self, data, key, name=None):
+        # 3cat pages describe their layout as a tree of components. Their position in the
+        # tree changes when 3cat adds or removes blocks, so look the component up instead
+        # of using fixed indexes.
+        try:
+            nodes = list(data['props']['pageProps']['layout']['structure'])
+        except (KeyError, TypeError):
+            return None
+
+        while nodes:
+            node = nodes.pop(0)
+            if not isinstance(node, dict):
+                continue
+            props = node.get('finalProps')
+            if isinstance(props, dict) and key in props and (name is None or node.get('name') == name):
+                return props
+            nodes[0:0] = node.get('children') or []
+
+        return None
+
     def getTotsProgrames(self):
         data = self.getJsonDataNextData(Urls.url_coleccions)
         if not data:
             return []
-        # Extract the required information
-        return data['props']['pageProps']['layout']['structure'][4]['children'][0]['finalProps']['items']
+        props = self.findFinalProps(data, 'items', 'Az')
+        if not props:
+            xbmc.log("plugin.video.3cat - catalogue A-Z component not found")
+            return []
+        return props['items']
 
     # mode = coleccions
     def listProgrames(self, nomCategoria):
@@ -145,7 +168,6 @@ class TV3cat:
         lFolderVideos = []
 
         for categoria in self.getTotsProgrames():
-            print(categoria)
             nom_categoria = categoria['valor']
             xbmc.log("plugin.video.3cat - Found categoria " + nom_categoria)
             foldVideo = FolderVideo(nom_categoria, nom_categoria, 'getProgrames')
@@ -179,17 +201,15 @@ class TV3cat:
         if not data:
             return []
 
-        # Look for the seasons filer
-        try:
-            temporada_filter = data['props']['pageProps']['layout']['structure'][3]['children'][0]['children'][0]['finalProps']['isTemporades']
-
-            if not temporada_filter:
-                return []
-        except (KeyError, IndexError):
+        # Look for the seasons filter
+        props = self.findFinalProps(data, 'isTemporades')
+        if not props or not props['isTemporades']:
             return []
 
-        temporada_value = data['props']['pageProps']['layout']['structure'][3]['children'][0]['children'][0]['finalProps']['temporada']
-        num_temporades = int(temporada_value.replace('PUTEMP_', ''))
+        try:
+            num_temporades = int(str(props['temporada']).replace('PUTEMP_', ''))
+        except (KeyError, ValueError):
+            return []
 
         for i in range(1, num_temporades + 1):
             temporada = f"{self.strs.get('temporada')} {i}"
@@ -199,11 +219,32 @@ class TV3cat:
         return lFolderVideos
 
     def getProgramaId(self, titolPrograma):
-        data = self.getJsonDataNextData(Urls.url_base + titolPrograma)
-        if not data:
-            return []
+        for url in (Urls.url_base + titolPrograma + '/', Urls.url_capitols.format(titolPrograma)):
+            data = self.getJsonDataNextData(url)
+            props = self.findFinalProps(data, 'programaId') if data else None
+            if props and props['programaId']:
+                return props['programaId']
 
-        return data['props']['pageProps']['layout']['structure'][3]['children'][0]['finalProps']['programaId']
+        xbmc.log("plugin.video.3cat - programaId not found for " + str(titolPrograma))
+        return None
+
+    def parseListVideosUrl(self, url):
+        # url is "<nombonic>" or "<nombonic>_<pagina>_<itemsPagina>[_<temporada>]".
+        # Some nombonics contain "_" (e.g. "de_professio_api"), so take the numeric
+        # parameters from the end instead of splitting from the start.
+        parts = str(url).split('_')
+        params = []
+        while len(parts) > 1 and len(params) < 3 and parts[-1].isdigit():
+            params.insert(0, parts.pop())
+        if len(params) < 2:
+            parts += params
+            params = []
+
+        programaTitol = '_'.join(parts)
+        pagina = params[0] if len(params) > 0 else 1
+        itemsPagina = params[1] if len(params) > 1 else self.ITEMS_PAGINA
+        temporada = params[2] if len(params) > 2 else None
+        return programaTitol, pagina, itemsPagina, temporada
 
     def getProgramaData(self, programaId, pagina, itemsPagina, temporada):
         if temporada:
@@ -219,14 +260,12 @@ class TV3cat:
     # mode = getlistvideos
     def getListVideos(self, url):
         xbmc.log("plugin.video.3cat - get list videos " + str(url))
-        url_parts = url.split('_')
-        programaTitol = url_parts[0]
-        pagina = url_parts[1] if len(url_parts) > 1 else 1
-        itemsPagina = url_parts[2] if len(url_parts) > 2 else self.ITEMS_PAGINA
-        temporada = url_parts[3] if len(url_parts) > 3 else None
+        programaTitol, pagina, itemsPagina, temporada = self.parseListVideosUrl(url)
         lVideos = []
 
         programaId = self.getProgramaId(programaTitol)
+        if not programaId:
+            return lVideos
         (items, paginacio) = self.getProgramaData(programaId, pagina, itemsPagina, temporada)
 
         for item in items:

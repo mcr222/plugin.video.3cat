@@ -1,4 +1,8 @@
-﻿v1.3.0
+﻿v1.3.1
+- Fixed programme episodes not loading after 3cat changed its page layout
+- Fixed programmes whose name contains an underscore
+
+v1.3.0
 - Added Films section (new releases, full catalogue, categories)
 
 v1.2.2
