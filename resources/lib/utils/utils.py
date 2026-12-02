@@ -18,6 +18,11 @@ def buildUrl(query, base_url):
     return base_url + '?' + urllib.parse.urlencode(query)
 
 
+def logUrl(url):
+    """url without its query string, for the log: the search API puts what the user typed there."""
+    return urllib.parse.urlsplit(url)._replace(query='').geturl()
+
+
 def fetch(url, timeout=TIMEOUT, retries=RETRIES):
     """Download url and return the body as bytes.
 
@@ -41,7 +46,7 @@ def fetch(url, timeout=TIMEOUT, retries=RETRIES):
             error = e
 
         attempt += 1
-        xbmc.log("plugin.video.3cat - retry " + str(attempt) + " for " + url + " after: " + str(error),
+        xbmc.log("plugin.video.3cat - retry " + str(attempt) + " for " + logUrl(url) + " after: " + str(error),
                  xbmc.LOGWARNING)
         if xbmc.Monitor().waitForAbort(attempt):
             raise error
@@ -51,7 +56,7 @@ def getHtml(url):
     try:
         return fetch(url)
     except Exception as e:
-        xbmc.log("plugin.video.3cat - getHtml error for " + url + ": " + str(e), xbmc.LOGWARNING)
+        xbmc.log("plugin.video.3cat - getHtml error for " + logUrl(url) + ": " + str(e), xbmc.LOGWARNING)
         return None
 
 

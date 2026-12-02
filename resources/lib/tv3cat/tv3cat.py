@@ -5,14 +5,14 @@ import xbmc
 import xbmcvfs
 from bs4 import BeautifulSoup
 
-from resources.lib.tv3cat import Home
-from resources.lib.tv3cat.Images import Images
-from resources.lib.tv3cat.TV3Strings import TV3Strings
-from resources.lib.utils import Urls
-from resources.lib.utils.Cache import Cache
-from resources.lib.utils.Utils import cleanText, getHtml, getJson, parseDate
-from resources.lib.video.FolderVideo import FolderVideo
-from resources.lib.video.Video import Video
+from resources.lib.tv3cat import home
+from resources.lib.tv3cat.images import Images
+from resources.lib.tv3cat.tv3_strings import TV3Strings
+from resources.lib.utils import urls
+from resources.lib.utils.cache import Cache
+from resources.lib.utils.utils import cleanText, getHtml, getJson, parseDate
+from resources.lib.video.folder_video import FolderVideo
+from resources.lib.video.video import Video
 
 # The A-Z catalogue page is 1.5 MB, so keep it for a few hours instead of downloading
 # it on every click. Programme ids never change, so they are kept for good.
@@ -33,7 +33,7 @@ class TV3cat:
     def listHome(self):
         xbmc.log("plugin.video.3cat classe Tv3cat - listHome() ")
 
-        return Home.getList(self.strs)
+        return home.getList(self.strs)
 
     def getJsonDataNextData(self, url):
         html = getHtml(url)
@@ -76,12 +76,16 @@ class TV3cat:
         if categories is not None:
             return categories
 
-        data = self.getJsonDataNextData(Urls.url_coleccions)
+        data = self.getJsonDataNextData(urls.url_coleccions)
         props = self.findFinalProps(data, 'items', 'Az') if data else None
         if not props:
             # 3cat is down or changed the page: an old catalogue beats an empty one
             xbmc.log("plugin.video.3cat - catalogue not available, using the cached copy", xbmc.LOGWARNING)
-            return self.cache.get('catalogue') or []
+            cached = self.cache.get('catalogue')
+            if cached is None:
+                # main.run shows an error instead of an empty folder
+                raise RuntimeError("3cat catalogue not available")
+            return cached
 
         categories = []
         programaIds = {}
@@ -124,9 +128,9 @@ class TV3cat:
 
     def getMovieCategories(self):
         xbmc.log("plugin.video.3cat - get movie categories")
-        html = getHtml(Urls.url_pellicules)
+        html = getHtml(urls.url_pellicules)
         if not html:
-            return []
+            raise RuntimeError("3cat films page not available")
         soup = BeautifulSoup(html, "html.parser")
         folders = []
         seen = set()
@@ -144,14 +148,14 @@ class TV3cat:
     def getMovies(self, section):
         xbmc.log("plugin.video.3cat - get movies " + str(section))
         if section == 'novetats':
-            page_url = Urls.url_pellicules_novetats
+            page_url = urls.url_pellicules_novetats
         elif section == 'cataleg':
-            page_url = Urls.url_pellicules_cataleg
+            page_url = urls.url_pellicules_cataleg
         else:
             page_url = section
         data = self.getJsonDataNextData(page_url)
         if not data:
-            return []
+            raise RuntimeError("3cat films page not available: " + page_url)
 
         videos = []
         seen = set()
@@ -198,11 +202,11 @@ class TV3cat:
     def listDirecte(self):
         xbmc.log("plugin.video.3cat listDirecte")
 
-        tv3Directe = Video(self.strs.get('tv3'), self.images.thumb_tv3, self.images.thumb_tv3, "TV3", Urls.url_directe_tv3, "")
-        c324Directe = Video(self.strs.get('canal324'), self.images.thumb_324, self.images.thumb_324, "324", Urls.url_directe_324, "")
-        sx3Directe = Video(self.strs.get('sx3'), self.images.thumb_sx3, self.images.thumb_sx3, "SX3", Urls.url_directe_sx3, "")
-        sps3Directe = Video(self.strs.get('esport3'), self.images.thumb_esp3, self.images.thumb_esp3, "E3", Urls.url_directe_esport3, "")
-        c33Directe = Video("C33", self.images.thumb_c33, self.images.thumb_c33, "C33", Urls.url_directe_c33, "")
+        tv3Directe = Video(self.strs.get('tv3'), self.images.thumb_tv3, self.images.thumb_tv3, "TV3", urls.url_directe_tv3, "")
+        c324Directe = Video(self.strs.get('canal324'), self.images.thumb_324, self.images.thumb_324, "324", urls.url_directe_324, "")
+        sx3Directe = Video(self.strs.get('sx3'), self.images.thumb_sx3, self.images.thumb_sx3, "SX3", urls.url_directe_sx3, "")
+        sps3Directe = Video(self.strs.get('esport3'), self.images.thumb_esp3, self.images.thumb_esp3, "E3", urls.url_directe_esport3, "")
+        c33Directe = Video("C33", self.images.thumb_c33, self.images.thumb_c33, "C33", urls.url_directe_c33, "")
 
         return [tv3Directe, sx3Directe, c324Directe, sps3Directe, c33Directe]
 
@@ -211,7 +215,7 @@ class TV3cat:
         xbmc.log("plugin.video.3cat llista temporades " + programaTitol)
         lFolderVideos = []
 
-        data = self.getJsonDataNextData(Urls.url_capitols.format(programaTitol))
+        data = self.getJsonDataNextData(urls.url_capitols.format(programaTitol))
         if not data:
             return []
 
@@ -251,7 +255,7 @@ class TV3cat:
         if known.get(titolPrograma):
             return known[titolPrograma]
 
-        for url in (Urls.url_base + titolPrograma + '/', Urls.url_capitols.format(titolPrograma)):
+        for url in (urls.url_base + titolPrograma + '/', urls.url_capitols.format(titolPrograma)):
             data = self.getJsonDataNextData(url)
             props = self.findFinalProps(data, 'programaId') if data else None
             if props and props['programaId']:
@@ -281,9 +285,9 @@ class TV3cat:
 
     def getProgramaData(self, programaId, pagina, itemsPagina, temporada):
         if temporada:
-            apiUrl = Urls.url_api_videos_temporada.format( programaId, pagina, itemsPagina, temporada)
+            apiUrl = urls.url_api_videos_temporada.format( programaId, pagina, itemsPagina, temporada)
         else:
-            apiUrl = Urls.url_api_videos.format(programaId, pagina, itemsPagina)
+            apiUrl = urls.url_api_videos.format(programaId, pagina, itemsPagina)
 
         resposta = getJson(apiUrl)['resposta']
         return [(resposta.get('items') or {}).get('item') or [], resposta.get('paginacio') or {}]
@@ -321,7 +325,7 @@ class TV3cat:
 
         programaId = self.getProgramaId(programaTitol)
         if not programaId:
-            return lVideos
+            raise RuntimeError("3cat programme id not found for " + str(programaTitol))
         (items, paginacio) = self.getProgramaData(programaId, pagina, itemsPagina, temporada)
 
         for item in items:
@@ -356,7 +360,7 @@ class TV3cat:
 
     # mode = cerca
     def search(self, text, pagina=1):
-        xbmc.log("plugin.video.3cat - search " + text + " page " + str(pagina))
+        xbmc.log("plugin.video.3cat - search page " + str(pagina))
         pagina = int(pagina)
         query = urllib.parse.quote(text)
         results = []
@@ -364,7 +368,7 @@ class TV3cat:
         if pagina == 1:
             # Matching programmes first, so the whole series is one click away
             try:
-                resposta = getJson(Urls.url_api_cercador.format(query, 'PTVC_PROGRAMA', 1, 50))['resposta']
+                resposta = getJson(urls.url_api_cercador.format(query, 'PTVC_PROGRAMA', 1, 50))['resposta']
                 programaIds = {}
                 for item in (resposta.get('items') or {}).get('item') or []:
                     if item.get('titol') and item.get('nombonic'):
@@ -375,7 +379,7 @@ class TV3cat:
             except Exception as e:
                 xbmc.log("plugin.video.3cat - programme search failed: " + str(e), xbmc.LOGWARNING)
 
-        resposta = getJson(Urls.url_api_cercador.format(query, 'DTY_VIDEO_MM', pagina, self.ITEMS_PAGINA))['resposta']
+        resposta = getJson(urls.url_api_cercador.format(query, 'DTY_VIDEO_MM', pagina, self.ITEMS_PAGINA))['resposta']
         for item in (resposta.get('items') or {}).get('item') or []:
             if 'titol' in item and 'id' in item:
                 results.append(self.videoFromItem(item))

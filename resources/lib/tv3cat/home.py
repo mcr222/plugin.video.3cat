@@ -1,4 +1,4 @@
-from resources.lib.video.FolderVideo import FolderVideo
+from resources.lib.video.folder_video import FolderVideo
 
 
 def getList(strings):

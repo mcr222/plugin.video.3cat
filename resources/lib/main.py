@@ -7,7 +7,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcplugin
 
-from resources.lib.ui.UI import UI
+from resources.lib.ui.ui import UI
 
 
 def run(argv=None):
@@ -16,7 +16,8 @@ def run(argv=None):
     args = urllib.parse.parse_qs(argv[2][1:])
     mode = args.get('mode', None)
 
-    xbmc.log("plugin.video.3cat - addon.py - args: " + str(args))
+    # Only the mode: the url of a search holds what the user typed
+    xbmc.log("plugin.video.3cat - mode: " + str(mode))
 
     try:
         ui = UI(argv[0], addon_handle, args)

@@ -1,3 +1,5 @@
 # Not part of the add-on: left out of git archive (release zips, Kodi repo)
 .gitignore export-ignore
 .gitattributes export-ignore
+# Kodi shows <news> from addon.xml and never reads changelog.txt beside it
+changelog.txt export-ignore

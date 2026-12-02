@@ -18,6 +18,8 @@
         <description lang="es_ES">Toda la programación de 3Cat</description>
         <news>v1.4.1
 - Packaging fixes for the Kodi add-on repository
+- An error message instead of an empty folder when a 3cat page cannot be loaded
+- Search terms are no longer written to the Kodi log
 
 v1.4.0
 - Search for programmes and videos
