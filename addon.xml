@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="plugin.video.3cat" name="3Cat" version="1.4.0" provider-name="mcr222">
+<addon id="plugin.video.3cat" name="3Cat" version="1.4.1" provider-name="mcr222">
     <requires>
         <import addon="xbmc.python" version="3.0.1"/>
 		<import addon="script.module.beautifulsoup4" version="4.12.2"/>
@@ -16,7 +16,12 @@
         <description lang="ca_ES">Tota la programació de 3Cat.</description>
         <summary lang="es_ES">Toda la programación de 3Cat</summary>
         <description lang="es_ES">Toda la programación de 3Cat</description>
-        <news>v1.4.0
+        <news>v1.4.1
+- Packaging fixes for the Kodi add-on repository
+- An error message instead of an empty folder when a 3cat page cannot be loaded
+- Search terms are no longer written to the Kodi log
+
+v1.4.0
 - Search for programmes and videos
 - Subtitles for on-demand videos
 - Setting to play the fixed 720p MP4 instead of the adaptive stream

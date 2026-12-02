@@ -1,6 +1,6 @@
 import xbmc
 
-from resources.lib.utils.Utils import parseDurada
+from resources.lib.utils.utils import parseDurada
 
 
 class Video:

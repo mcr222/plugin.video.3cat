@@ -10,10 +10,10 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from resources.lib.tv3cat.TV3cat import TV3cat
-from resources.lib.utils import Urls
-from resources.lib.utils.Utils import USER_AGENT, buildUrl, fetch, getJson, notify
-from resources.lib.video.FolderVideo import FolderVideo
+from resources.lib.tv3cat.tv3cat import TV3cat
+from resources.lib.utils import urls
+from resources.lib.utils.utils import USER_AGENT, buildUrl, fetch, getJson, notify
+from resources.lib.video.folder_video import FolderVideo
 
 PROTOCOL = 'mpd'
 DRM = 'com.widevine.alpha'
@@ -60,9 +60,11 @@ class UI:
             return default if value == '' else value == 'true'
 
     def run(self, mode, url):
-        xbmc.log("plugin.video.3cat classe UI - run()  mode = " + str(mode) + ", url " + str(url))
         mode = mode[0] if mode else None
         url = url[0] if url else ''
+        # The url of a search holds what the user typed, which stays out of the log
+        xbmc.log("plugin.video.3cat classe UI - run() mode = " + str(mode)
+                 + ("" if mode == 'cerca' else ", url " + url))
 
         if mode is None:
             self.listFolder(self.tv3.listHome())
@@ -214,7 +216,7 @@ class UI:
             return
 
         # For video IDs, fetch the stream URL from the API
-        apiJsonUrl = Urls.url_api_media.format(videoId)
+        apiJsonUrl = urls.url_api_media.format(videoId)
         xbmc.log("plugin.video.3cat - UI - playVideo apijson url" + str(apiJsonUrl))
         try:
             json_data = getJson(apiJsonUrl)
@@ -378,7 +380,7 @@ class UI:
             xbmc.log("plugin.video.3cat - UI - cannot read MPD to check DRM: " + str(e), level=xbmc.LOGWARNING)
         needs_drm = 'ContentProtection' in mpd_content
         if needs_drm:
-            xbmc.log("plugin.video.3cat - UI - DRM content protection detected", level=xbmc.LOGINFO)
+            xbmc.log("plugin.video.3cat - UI - DRM content protection detected", level=xbmc.LOGDEBUG)
 
         # Initialize inputstream helper with or without DRM
         is_helper = Helper(PROTOCOL, drm=DRM) if needs_drm else Helper(PROTOCOL)
@@ -401,7 +403,7 @@ class UI:
             if license_url:
                 play_item.setProperty('inputstream.adaptive.license_type', DRM)
                 play_item.setProperty('inputstream.adaptive.license_key', license_url + '||R{SSM}|')
-                xbmc.log("plugin.video.3cat - UI - Using license URL: " + license_url, level=xbmc.LOGINFO)
+                xbmc.log("plugin.video.3cat - UI - Using license URL: " + license_url, level=xbmc.LOGDEBUG)
 
         return play_item
 

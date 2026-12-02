@@ -1,4 +1,9 @@
-﻿v1.4.0
+v1.4.1
+- Packaging fixes for the Kodi add-on repository (simpler entry point, no .gitignore in the zip, lower-case file names)
+- An error message instead of an empty folder when a 3cat page cannot be loaded
+- Search terms are no longer written to the Kodi log
+
+v1.4.0
 - Search for programmes and videos
 - Subtitles for on-demand videos (including subtitles for the deaf and automatic translations)
 - Setting to play the fixed 720p MP4 instead of the adaptive stream
