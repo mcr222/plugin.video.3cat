@@ -8,7 +8,9 @@ url_pellicules_cataleg = 'https://www.3cat.cat/3cat/tot-cataleg/pellicules/'
 url_capitols = 'https://www.3cat.cat/{}/capitols/'
 
 url_api_videos = 'https://api.3cat.cat/videos?version=2.0&_format=json&programatv_id={}&pagina={}&items_pagina={}&origen=auto&idioma=PU_CATALA&perfil=pc&tipus_contingut=PPD'
-url_api_videos_temporada = 'https://api.3cat.cat/videos?version=2.0&_format=json&programatv_id={}&pagina={}&items_pagina={}&ordre=capitol&origen=llistat&idioma=PU_CATALA&perfil=pc&tipus_contingut=PPD&temporada=PUTEMP_{}'
+url_api_videos_temporada = 'https://api.3cat.cat/videos?version=2.0&_format=json&programatv_id={}&pagina={}&items_pagina={}&ordre={}&origen=llistat&idioma=PU_CATALA&perfil=pc&tipus_contingut=PPD&temporada=PUTEMP_{}'
+# Sorted by season, the videos without one come last (oldest first among themselves)
+url_api_videos_per_temporada = 'https://api.3cat.cat/videos?version=2.0&_format=json&programatv_id={}&pagina={}&items_pagina={}&ordre=temporada,data_emissio&origen=llistat&idioma=PU_CATALA&perfil=pc&tipus_contingut=PPD'
 # tipologia: PTVC_PROGRAMA for programmes, DTY_VIDEO_MM for videos
 url_api_cercador = 'https://api.3cat.cat/cercador/tot?_format=json&text={}&tipologia={}&pagina={}&items_pagina={}&sdom=img&version=2.0&https=true&master=yes'
 url_api_media = 'https://api-media.3cat.cat/pvideo/media.jsp?media=video&versio=vast&idint={}&profile=pc_3cat&format=dm'

@@ -175,3 +175,7 @@ msgstr "Dieses Video ist nicht verfügbar"
 msgctxt "#30040"
 msgid "No results"
 msgstr "Keine Ergebnisse"
+
+msgctxt "#30041"
+msgid "No season"
+msgstr "Ohne Staffel"
