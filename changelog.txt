@@ -1,3 +1,8 @@
+v1.4.2
+- Folder with the episodes that belong to no season (specials, rehearsals, making-ofs...), which no menu showed
+- Seasons in the same order as 3cat: first season first for archived programmes, latest first for the rest
+- The current season of a programme on air starts with the latest episode
+
 v1.4.1
 - Packaging fixes for the Kodi add-on repository (simpler entry point, no .gitignore in the zip, lower-case file names)
 - An error message instead of an empty folder when a 3cat page cannot be loaded

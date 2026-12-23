@@ -37,7 +37,8 @@ class TV3Strings:
             'categories': 30032,
             'error': 30038,
             'no_disponible': 30039,
-            'sense_resultats': 30040
+            'sense_resultats': 30040,
+            'sense_temporada': 30041
         }
 
     def get(self, string):

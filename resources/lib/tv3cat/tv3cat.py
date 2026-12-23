@@ -21,6 +21,9 @@ CATALOGUE_MAX_AGE = 6 * 3600
 
 class TV3cat:
     ITEMS_PAGINA = 18
+    # Season number used in our urls for the videos that belong to no season. 3cat numbers
+    # its seasons from 1.
+    SENSE_TEMPORADA = '0'
 
     def __init__(self, addon_path, addon):
         xbmc.log("plugin.video.3cat classe TV3cat - init() ")
@@ -233,13 +236,58 @@ class TV3cat:
         except (KeyError, ValueError):
             return []
 
-        # The 3cat website also lists seasons 1..N from the latest one
-        for i in range(1, num_temporades + 1):
+        # Same order as the 3cat website: archived programmes (ARXIU) start with the first
+        # season and the rest (EMISSIO, ACABAT) with the latest one. In programmes on air
+        # (EMISSIO) the latest season also starts with its latest episode.
+        arxiu = props.get('reglesTemporada') == 'ARXIU'
+        emissio = props.get('reglesTemporada') == 'EMISSIO'
+        temporades = range(1, num_temporades + 1)
+        for i in temporades if arxiu else reversed(temporades):
             temporada = f"{self.strs.get('temporada')} {i}"
-            foldVideo = FolderVideo(temporada, str(programaTitol) + "_1_" + str(self.ITEMS_PAGINA) + "_" + str(i), 'getlistvideos', '', '')
-            lFolderVideos.append(foldVideo)
+            url = self.listVideosUrl(programaTitol, 1, self.ITEMS_PAGINA, i, emissio and i == num_temporades)
+            lFolderVideos.append(FolderVideo(temporada, url, 'getlistvideos', '', ''))
+
+        if self.hasSenseTemporada(props.get('programaId') or self.getProgramaId(programaTitol)):
+            url = self.listVideosUrl(programaTitol, 1, self.ITEMS_PAGINA, self.SENSE_TEMPORADA)
+            lFolderVideos.append(FolderVideo(self.strs.get('sense_temporada'), url, 'getlistvideos', '', ''))
 
         return lFolderVideos
+
+    # The API cannot filter the videos without a season, but when it sorts by season they
+    # are the last ones, from the oldest to the newest.
+    def getVideosPerTemporada(self, programaId, pagina, itemsPagina):
+        return self.getVideos(urls.url_api_videos_per_temporada.format(programaId, pagina, itemsPagina))
+
+    def countVideos(self, programaId):
+        return int(self.getVideosPerTemporada(programaId, 1, 1)[1].get('total_items') or 0)
+
+    def hasSenseTemporada(self, programaId):
+        try:
+            total = self.countVideos(programaId)
+            items = self.getVideosPerTemporada(programaId, total, 1)[0] if total else []
+            return any(not item.get('temporades') for item in items)
+        except Exception as e:
+            # The seasons are still useful without this folder
+            xbmc.log("plugin.video.3cat - cannot check videos without season: " + str(e), xbmc.LOGWARNING)
+            return False
+
+    def getSenseTemporada(self, programaId, pagina, itemsPagina):
+        """Return a page of the videos without a season, newest first, and whether there are more."""
+        end = self.countVideos(programaId) - (pagina - 1) * itemsPagina
+        if end <= 0:
+            return [], False
+
+        # Read backwards from the end, plus one video to know if there is another page.
+        # They can span two pages of the API, because its pages count from the start.
+        start = max(0, end - itemsPagina - 1)
+        first, last = start // itemsPagina, (end - 1) // itemsPagina
+        items = []
+        for i in range(first, last + 1):
+            items += self.getVideosPerTemporada(programaId, i + 1, itemsPagina)[0]
+        items = items[start - first * itemsPagina:end - first * itemsPagina]
+
+        videos = [item for item in reversed(items) if not item.get('temporades')]
+        return videos[:itemsPagina], len(videos) > itemsPagina
 
     def rememberProgramaIds(self, programaIds):
         if not programaIds:
@@ -266,10 +314,13 @@ class TV3cat:
         return None
 
     def parseListVideosUrl(self, url):
-        # url is "<nombonic>" or "<nombonic>_<pagina>_<itemsPagina>[_<temporada>]".
+        # url is "<nombonic>" or "<nombonic>_<pagina>_<itemsPagina>[_<temporada>[_desc]]".
         # Some nombonics contain "_" (e.g. "de_professio_api"), so take the numeric
         # parameters from the end instead of splitting from the start.
         parts = str(url).split('_')
+        descendent = len(parts) > 4 and parts[-1] == 'desc'
+        if descendent:
+            parts.pop()
         params = []
         while len(parts) > 1 and len(params) < 3 and parts[-1].isdigit():
             params.insert(0, parts.pop())
@@ -281,16 +332,34 @@ class TV3cat:
         pagina = params[0] if len(params) > 0 else 1
         itemsPagina = params[1] if len(params) > 1 else self.ITEMS_PAGINA
         temporada = params[2] if len(params) > 2 else None
-        return programaTitol, pagina, itemsPagina, temporada
+        return programaTitol, int(pagina), int(itemsPagina), temporada, descendent
 
-    def getProgramaData(self, programaId, pagina, itemsPagina, temporada):
+    def listVideosUrl(self, programaTitol, pagina, itemsPagina, temporada=None, descendent=False):
+        # The url that parseListVideosUrl reads
+        parts = [programaTitol, pagina, itemsPagina]
+        if temporada is not None:
+            parts.append(temporada)
+            if descendent:
+                parts.append('desc')
+        return '_'.join(str(part) for part in parts)
+
+    def getVideos(self, apiUrl):
+        resposta = getJson(apiUrl)['resposta']
+        return (resposta.get('items') or {}).get('item') or [], resposta.get('paginacio') or {}
+
+    def getProgramaData(self, programaId, pagina, itemsPagina, temporada, descendent=False):
+        """Return a page of the videos of a programme or season, and whether there are more."""
+        if temporada == self.SENSE_TEMPORADA:
+            return self.getSenseTemporada(programaId, pagina, itemsPagina)
+
         if temporada:
-            apiUrl = urls.url_api_videos_temporada.format( programaId, pagina, itemsPagina, temporada)
+            ordre = '-capitol' if descendent else 'capitol'
+            apiUrl = urls.url_api_videos_temporada.format(programaId, pagina, itemsPagina, ordre, temporada)
         else:
             apiUrl = urls.url_api_videos.format(programaId, pagina, itemsPagina)
 
-        resposta = getJson(apiUrl)['resposta']
-        return [(resposta.get('items') or {}).get('item') or [], resposta.get('paginacio') or {}]
+        items, paginacio = self.getVideos(apiUrl)
+        return items, pagina < int(paginacio.get('total_pagines') or 0)
 
     def videoFromItem(self, item):
         img = self.extractImageIfAvailable(item, "KEYVIDEO")
@@ -320,23 +389,21 @@ class TV3cat:
     # mode = getlistvideos
     def getListVideos(self, url):
         xbmc.log("plugin.video.3cat - get list videos " + str(url))
-        programaTitol, pagina, itemsPagina, temporada = self.parseListVideosUrl(url)
+        programaTitol, pagina, itemsPagina, temporada, descendent = self.parseListVideosUrl(url)
         lVideos = []
 
         programaId = self.getProgramaId(programaTitol)
         if not programaId:
             raise RuntimeError("3cat programme id not found for " + str(programaTitol))
-        (items, paginacio) = self.getProgramaData(programaId, pagina, itemsPagina, temporada)
+        items, more = self.getProgramaData(programaId, pagina, itemsPagina, temporada, descendent)
 
         for item in items:
             if 'titol' in item and 'id' in item:
                 lVideos.append(self.videoFromItem(item))
 
-        if int(pagina) < int(paginacio.get('total_pagines') or 0):
-            pagSeguent = int(pagina) + 1
-            lVideos.append(self.nextPageFolder(pagSeguent,
-                                               str(programaTitol) + "_" + str(pagSeguent) + "_" + str(itemsPagina)
-                                               + ("_" + str(temporada) if temporada else ""), 'getlistvideos'))
+        if more:
+            seguent = self.listVideosUrl(programaTitol, pagina + 1, itemsPagina, temporada, descendent)
+            lVideos.append(self.nextPageFolder(pagina + 1, seguent, 'getlistvideos'))
 
         return lVideos
 
